@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%232b6cb0%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2730%27 fill=%27white%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2716%27 fill=%27%23d7263d%27/%3E%3C/svg%3E">
+<title>House &amp; Hammer — Curling</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b2e;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #eaf4ff; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px;
+    display: flex; gap: 14px; align-items: center; padding: 12px 18px;
+    background: rgba(8,22,38,.9); border: 1px solid rgba(140,200,255,.4); border-radius: 16px;
+    box-shadow: 0 10px 34px rgba(0,0,0,.45); z-index: 5; max-width: 96vw; flex-wrap: wrap; justify-content: center; }
+  .bar .group { display: flex; flex-direction: column; gap: 4px; }
+  .bar label { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #9fc6e8; text-transform: uppercase; }
+  #weight { width: 240px; accent-color: #d7263d; }
+  #weight-name { font-size: 15px; font-weight: 800; color: #ffd94d; min-height: 19px; }
+  button { font: inherit; font-weight: 800; border: 0; border-radius: 11px; padding: 10px 16px;
+    background: #1d3d5c; color: #eaf4ff; cursor: pointer; transition: transform .08s, background .15s; }
+  button:hover { background: #27517a; transform: translateY(-1px); }
+  button.on { background: #d7263d; color: #fff; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  #deliver { background: linear-gradient(180deg,#e8384f,#b51a30); color: #fff; font-size: 18px; padding: 13px 26px;
+    box-shadow: 0 6px 18px rgba(215,38,61,.45); }
+  #deliver:hover { background: linear-gradient(180deg,#f44a61,#c42039); }
+  #call { font-size: 14px; font-weight: 700; color: #cfe6fa; max-width: 300px; line-height: 1.3; }
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 10;
+    background: radial-gradient(ellipse at center, rgba(10,25,45,.25), rgba(6,15,28,.78)); }
+  #menu .card { text-align: center; padding: 30px 44px; background: rgba(8,22,38,.92);
+    border: 1px solid rgba(140,200,255,.45); border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,.6); max-width: 92vw; }
+  #menu h1 { margin: 0; font-size: 52px; letter-spacing: .02em; }
+  #menu h1 .amp { color: #d7263d; }
+  #menu p { color: #cfe6fa; margin: 8px 0 18px; font-size: 16px; }
+  #menu .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  #menu .big { font-size: 18px; padding: 14px 24px; background: linear-gradient(180deg,#e8384f,#b51a30); color: #fff; }
+  #menu .how { text-align: left; font-size: 14px; line-height: 1.55; color: #cfe6fa; margin: 16px auto 4px; max-width: 560px; }
+  #menu .how b { color: #ffd94d; }
+  .hidden { display: none !important; }
+  #topbtns { position: fixed; top: 12px; right: 14px; z-index: 6; display: flex; gap: 8px; }
+  #topbtns button { padding: 8px 12px; font-size: 13px; background: rgba(8,22,38,.85); }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="House and Hammer curling: aim with the mouse, set weight and handle, deliver the stone, then sweep"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="topbtns">
+  <button id="btn-sound" title="Sound on/off">🔊 Sound</button>
+  <button id="btn-menu" title="Back to menu">☰ Menu</button>
+</div>
+<div class="bar hidden" id="controls">
+  <div class="group">
+    <label for="weight">Weight · <span id="weight-name">Draw</span></label>
+    <input id="weight" type="range" min="4.7" max="9.4" step="0.01" value="6.12">
+  </div>
+  <div class="group">
+    <label>Handle (curl)</label>
+    <div>
+      <button id="spin-in" title="In-turn: curls toward centre (Q)">⟲ In-turn</button>
+      <button id="spin-out" title="Out-turn: curls away (E)">Out-turn ⟳</button>
+    </div>
+  </div>
+  <div id="call">Draw to the button</div>
+  <button id="deliver">Deliver ▶</button>
+</div>
+<div id="menu">
+  <div class="card">
+    <h1>HOUSE <span class="amp">&amp;</span> HAMMER</h1>
+    <p>Real curling from above: draw, guard, take out — and sweep like you mean it.</p>
+    <div class="row" id="diff-row">
+      <button data-diff="0">Club</button>
+      <button data-diff="1" class="on">Pro</button>
+      <button data-diff="2">World</button>
+    </div>
+    <div class="row">
+      <button class="big" id="btn-match">🥌 Match vs Rival · 8 ends</button>
+      <button id="btn-quick">Quick · 4 ends</button>
+      <button id="btn-2p">2 players</button>
+      <button id="btn-practice">Practice draws</button>
+    </div>
+    <div class="how">
+      <b>Aim</b> with the mouse (←/→ fine-tune) · <b>Weight</b> slider or W/S ·
+      <b>Q/E</b> handle · <b>Space</b> deliver, then <b>hold Space / mouse to sweep</b> —
+      sweeping carries the stone farther and straightens its curl.
+      Closest stone scores; the hammer throws last. Guards in the free-guard
+      zone are protected early in the end.
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
